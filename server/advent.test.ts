@@ -68,6 +68,23 @@ describe("advent participation", () => {
     expect("text" in after.days[5]).toBe(false); // day 6 still locked
   });
 
+  it("lets a couple joining late catch up on every missed day at once", async () => {
+    at("2026-12-05");
+    const { a } = await createTestCouple();
+    await advent.joinAdvent(a);
+    for (const day of [1, 2, 3, 4, 5]) await advent.completeAdventDay(a, day);
+    const state = await advent.getAdventState(a, "sl");
+    expect(state.completedCount).toBe(5);
+    expect(advent.isAdventDayOpen(a, 6, state.today)).toBe(false);
+  });
+
+  it("lets someone without a partner join too", async () => {
+    at("2026-11-27");
+    const solo = await createTestUser("Solo");
+    await advent.joinAdvent(solo);
+    expect(await advent.getAdventState(solo, "sl")).toMatchObject({ phase: "invite", joined: true });
+  });
+
   it("counts both partners' days together and hands out exactly one code at the goal", async () => {
     at("2026-12-20");
     const { a, b } = await createTestCouple();

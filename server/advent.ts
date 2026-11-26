@@ -59,7 +59,7 @@ export function adventSeasonFor(user: User): { year: number; phase: AdventPhase;
 
 // Doors kept shut for testers so they can see the "not yet" message even
 // though tester mode opens everything. Empty this once testing is done.
-export const ADVENT_TEST_LOCKED_DAYS = new Set<number>([8]);
+export const ADVENT_TEST_LOCKED_DAYS = new Set<number>();
 
 export function isAdventDayOpen(user: User, day: number, today: number): boolean {
   if (day > today) return false;

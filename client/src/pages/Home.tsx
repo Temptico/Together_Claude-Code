@@ -89,8 +89,9 @@ export default function Home() {
       <HomeHeader data={data} />
       {data.pendingMilestone && <MilestoneCard milestone={data.pendingMilestone} userId={data.user.id} />}
       {!data.partner && <ConnectBanner />}
-      <TodayCard data={data} />
+      {/* Advent first: the season's main event (and its join banner) sits at the top. */}
       <AdventCard />
+      <TodayCard data={data} />
       {!data.quiz.mine && <QuizCard data={data} />}
       {data.partner && <LoveTapCard data={data} />}
       {data.partner && <LoveJarCard userId={data.user.id} partnerName={data.partner.name} />}
