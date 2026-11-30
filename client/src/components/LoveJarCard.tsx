@@ -12,10 +12,11 @@ import { bcp47 } from "@/lib/locale";
 import { heartPing, unlockAudio } from "@/lib/celebrate";
 import { cn } from "@/lib/utils";
 
-type Note = { id: number; text: string; drawnAt: string | null };
+// fromApp: the jar's welcome note from Together itself, not the partner.
+type Note = { id: number; text: string; drawnAt: string | null; fromApp?: boolean };
 type Jar = {
   waiting: number;
-  today: { id: number; text: string; createdAt: string } | null;
+  today: { id: number; text: string; createdAt: string; fromApp?: boolean } | null;
   drawn: Note[];
   mine: Note[];
   mineWaiting: number;
@@ -69,7 +70,7 @@ export function LoveJarCard({ userId, partnerName }: { userId: string; partnerNa
         {jar.today ? (
           <div className={cn("love-note mx-auto w-full max-w-xs rounded-2xl p-4 shadow-md", justDrawn && "love-note-pop")}>
             <p className="text-xs font-extrabold uppercase tracking-wide text-[#a8352b]">
-              {t("jar.fromName").replace("{name}", partnerName)}
+              {jar.today.fromApp ? t("jar.fromApp") : t("jar.fromName").replace("{name}", partnerName)}
             </p>
             <p className="mt-1 whitespace-pre-line font-display text-lg font-bold leading-snug text-[#2b1d1a]">{jar.today.text}</p>
             <p className="mt-2 text-xs text-[#7a5a50]">{t("jar.tomorrow")}</p>
@@ -265,6 +266,7 @@ function HistoryDialog({ open, onClose, jar, partnerName }: { open: boolean; onC
               <p className="whitespace-pre-line text-sm font-semibold text-[#2b1d1a]">{n.text}</p>
               {n.drawnAt && (
                 <p className="mt-1 text-[11px] text-[#7a5a50]">
+                  {n.fromApp && `${t("jar.fromApp")} · `}
                   {new Date(n.drawnAt).toLocaleDateString(bcp47(lang), { day: "numeric", month: "long" })}
                 </p>
               )}

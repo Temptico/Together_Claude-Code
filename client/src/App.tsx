@@ -31,6 +31,7 @@ const CustomContent = lazy(() => import("@/pages/CustomContent"));
 const AdventFinale = lazy(() => import("@/pages/AdventFinale"));
 const CoupleQuiz = lazy(() => import("@/pages/CoupleQuiz"));
 const OnboardingTour = lazy(() => import("@/pages/OnboardingTour"));
+const DemoStart = lazy(() => import("@/pages/DemoStart"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 function RouteLoading() {
@@ -76,6 +77,7 @@ function Shell() {
             <Route path="/register" component={Register} />
             <Route path="/login" component={Login} />
             <Route path="/invite/:code" component={Invite} />
+            <Route path="/demo" component={DemoStart} />
             <Route component={Welcome} />
           </Switch>
         </Suspense>
@@ -110,6 +112,7 @@ function Shell() {
             <Route path="/custom-content" component={CustomContent} />
             <Route path="/advent" component={AdventFinale} />
             <Route path="/quiz" component={CoupleQuiz} />
+            <Route path="/demo" component={DemoStart} />
             <Route path="/register">
               <Redirect to="/" />
             </Route>

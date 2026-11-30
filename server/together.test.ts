@@ -1,5 +1,8 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
 import * as storage from "./storage.js";
+import { db } from "./db.js";
+import { loveNotes } from "../shared/schema.js";
 import { createTestCouple, createTestUser, setupDatabase } from "./testUtils.js";
 import {
   QUIZ_LENGTH,
@@ -121,6 +124,10 @@ describe("bucket list", () => {
 describe("love jar", () => {
   it("lets the partner draw one random note a day and keeps exes out", async () => {
     const { a, b } = await createTestCouple();
+    // Take the welcome notes out of the way (drawn on an earlier day).
+    await storage.getLoveJar(a);
+    await storage.getLoveJar(b);
+    await db.update(loveNotes).set({ drawnAt: new Date(Date.now() - 3 * 86400_000) }).where(eq(loveNotes.fromUserId, storage.WELCOME_NOTE_FROM));
     await storage.addLoveNote(a, "Rad te imam, ker se smejiš");
     await storage.addLoveNote(a, "Hvala za kavo");
     expect(await storage.getLoveJar(b)).toMatchObject({ waiting: 2, today: null });
@@ -131,7 +138,7 @@ describe("love jar", () => {
     const jar = await storage.getLoveJar(b);
     expect(jar).toMatchObject({ waiting: 1 });
     expect(jar!.today).not.toBeNull();
-    expect(jar!.drawn).toHaveLength(1);
+    expect(jar!.drawn).toHaveLength(2);
 
     // A drawn note can't be taken back; one still in the jar can.
     const mine = (await storage.getLoveJar(a))!.mine;
@@ -147,8 +154,25 @@ describe("love jar", () => {
     expect(await storage.getLoveJar(solo)).toBeNull();
   });
 
-  it("draws nothing from an empty jar", async () => {
-    const { b } = await createTestCouple();
-    expect(await storage.drawLoveNote(b)).toBe("empty");
+  it("starts every jar with one note from Together, in the person's language", async () => {
+    const { a, b } = await createTestCouple();
+    await storage.updateUser(b.id, { language: "hr" });
+    const hr = (await storage.getUserById(b.id))!;
+    expect(await storage.getLoveJar(hr)).toMatchObject({ waiting: 1, mineWaiting: 0 });
+    expect(await storage.getLoveJar(a)).toMatchObject({ waiting: 1, mineWaiting: 0 });
+
+    expect(await storage.drawLoveNote(hr)).toBe("drawn-welcome");
+    const jar = (await storage.getLoveJar(hr))!;
+    expect(jar.today).toMatchObject({ text: "Cijenim te jer si ti. ❤️", fromApp: true });
+    // Opening the jar again never adds a second one.
+    expect(jar).toMatchObject({ waiting: 0 });
+    expect(jar.drawn).toHaveLength(1);
+    expect(await storage.drawLoveNote(hr)).toBe("already");
+  });
+
+  it("has no jar, and no welcome note, without a partner", async () => {
+    const solo = await createTestUser("Solo");
+    expect(await storage.getLoveJar(solo)).toBeNull();
+    expect(await db.select().from(loveNotes).where(eq(loveNotes.toUserId, solo.id))).toHaveLength(0);
   });
 });

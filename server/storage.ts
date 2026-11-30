@@ -36,6 +36,7 @@ import {
 } from "../shared/schema.js";
 import { customAlphabet } from "nanoid";
 import { haversineKm, boundingBox } from "./geo.js";
+import { isDemoUser } from "./demoUser.js";
 import bcrypt from "bcryptjs";
 import { randomInt } from "crypto";
 
@@ -1242,16 +1243,34 @@ export async function getLoveTapSummary(user: User) {
 // ---------------- Love jar ----------------
 type NoteRow = typeof loveNotes.$inferSelect;
 
+// Every jar starts with one note from the app itself, so it's never empty
+// on the first look. One per person ever (a unique index on to_user_id for
+// these), added the first time their jar is opened while in a couple.
+export const WELCOME_NOTE_FROM = "together";
+const WELCOME_NOTE_TEXT: Record<string, string> = {
+  sl: "Cenim te, ker si ti. ❤️",
+  en: "I appreciate you for being you. ❤️",
+  hr: "Cijenim te jer si ti. ❤️",
+};
+
+async function ensureWelcomeNote(user: User) {
+  await db
+    .insert(loveNotes)
+    .values({ fromUserId: WELCOME_NOTE_FROM, toUserId: user.id, text: WELCOME_NOTE_TEXT[user.language] ?? WELCOME_NOTE_TEXT.sl })
+    .onConflictDoNothing();
+}
+
 // Notes the partner wrote to this user (and the other way round) while
 // they're a couple; an ex's notes never show up.
 export async function getLoveJar(user: User) {
   if (!user.partnerId) return null;
+  await ensureWelcomeNote(user);
   const since = startOfToday();
   const [toMe, fromMe] = await Promise.all([
     db
       .select()
       .from(loveNotes)
-      .where(and(eq(loveNotes.fromUserId, user.partnerId), eq(loveNotes.toUserId, user.id)))
+      .where(and(inArray(loveNotes.fromUserId, [user.partnerId, WELCOME_NOTE_FROM]), eq(loveNotes.toUserId, user.id)))
       .orderBy(desc(loveNotes.drawnAt)),
     db
       .select()
@@ -1263,8 +1282,12 @@ export async function getLoveJar(user: User) {
   const today = drawn.find((n) => n.drawnAt! >= since) ?? null;
   return {
     waiting: (toMe as NoteRow[]).filter((n) => !n.drawnAt).length,
-    today: today ? { id: today.id, text: today.text, createdAt: today.createdAt } : null,
-    drawn: drawn.slice(0, 50).map((n) => ({ id: n.id, text: n.text, drawnAt: n.drawnAt })),
+    today: today
+      ? { id: today.id, text: today.text, createdAt: today.createdAt, fromApp: today.fromUserId === WELCOME_NOTE_FROM }
+      : null,
+    drawn: drawn
+      .slice(0, 50)
+      .map((n) => ({ id: n.id, text: n.text, drawnAt: n.drawnAt, fromApp: n.fromUserId === WELCOME_NOTE_FROM })),
     mine: (fromMe as NoteRow[]).slice(0, 50).map((n) => ({ id: n.id, text: n.text, drawnAt: n.drawnAt })),
     mineWaiting: (fromMe as NoteRow[]).filter((n) => !n.drawnAt).length,
   };
@@ -1285,19 +1308,26 @@ export async function addLoveNote(user: User, text: string): Promise<{ push: boo
 }
 
 // One note a day, picked at random from the ones still in the jar.
-export async function drawLoveNote(user: User): Promise<"drawn" | "already" | "empty"> {
+// "drawn-welcome" is the app's own note (no partner to tell about it).
+export async function drawLoveNote(user: User): Promise<"drawn" | "drawn-welcome" | "already" | "empty"> {
   const jar = await getLoveJar(user);
   if (!jar) return "empty";
   if (jar.today) return "already";
   const [pick] = await db
-    .select({ id: loveNotes.id })
+    .select({ id: loveNotes.id, fromUserId: loveNotes.fromUserId })
     .from(loveNotes)
-    .where(and(eq(loveNotes.fromUserId, user.partnerId!), eq(loveNotes.toUserId, user.id), isNull(loveNotes.drawnAt)))
+    .where(
+      and(
+        inArray(loveNotes.fromUserId, [user.partnerId!, WELCOME_NOTE_FROM]),
+        eq(loveNotes.toUserId, user.id),
+        isNull(loveNotes.drawnAt)
+      )
+    )
     .orderBy(sql`random()`)
     .limit(1);
   if (!pick) return "empty";
   await db.update(loveNotes).set({ drawnAt: new Date() }).where(eq(loveNotes.id, pick.id));
-  return "drawn";
+  return pick.fromUserId === WELCOME_NOTE_FROM ? "drawn-welcome" : "drawn";
 }
 
 // Only your own notes that are still in the jar can be taken back.
@@ -1683,7 +1713,7 @@ export async function getAllFeedbackWithUsers() {
 
 // ---------------- Admin ----------------
 export async function getAdminStats() {
-  const allUsers = await db.select().from(users);
+  const allUsers = (await db.select().from(users)).filter((u: User) => !isDemoUser(u));
   const today = todayStr();
   const weekAgoDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const weekAgoStr = localDateKey(weekAgoDate);

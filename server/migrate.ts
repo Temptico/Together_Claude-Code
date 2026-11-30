@@ -366,6 +366,8 @@ const STATEMENTS = [
       created_at timestamp NOT NULL DEFAULT now()
     )`,
   `CREATE INDEX IF NOT EXISTS love_notes_to_idx ON love_notes (to_user_id, drawn_at)`,
+  // At most one of the app's own welcome notes per person (storage.ts).
+  `CREATE UNIQUE INDEX IF NOT EXISTS love_notes_welcome_idx ON love_notes (to_user_id) WHERE from_user_id = 'together'`,
   `CREATE TABLE IF NOT EXISTS couple_quiz_answers (
       user_id varchar(24) PRIMARY KEY,
       answers text NOT NULL,

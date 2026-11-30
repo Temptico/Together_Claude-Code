@@ -4,6 +4,7 @@ import * as storage from "./storage.js";
 import { getVapidPublicKey, notifyUser } from "./push.js";
 import { sendWelcomeEmail, sendLoginCodeEmail, sendAdventRewardEmail } from "./email.js";
 import * as advent from "./advent.js";
+import { demoTokenMatches, resetDemoCouple } from "./demo.js";
 import {
   checkLoginIpLimit,
   checkRegisterIpLimit,
@@ -11,6 +12,7 @@ import {
   checkRequestCodeEmailLimit,
   checkTrackVisitIpLimit,
   checkNearbyIpLimit,
+  checkDemoIpLimit,
   isEmailLockedOut,
   recordLoginFailure,
   clearLoginFailures,
@@ -243,6 +245,26 @@ export function registerRoutes(app: Express) {
         return;
       }
       clearLoginFailures(parsed.data.email);
+      res.json(storage.omitPin(user));
+    })
+  );
+
+  // Demo couple for recordings (see demo.ts). Without DEMO_TOKEN set on the
+  // server, or with a wrong token, it doesn't exist.
+  app.post(
+    "/api/demo/session",
+    ah(async (req, res) => {
+      const limit = checkDemoIpLimit(req.ip || "unknown");
+      if (!limit.allowed) {
+        res.status(429).set("Retry-After", String(limit.retryAfterSec)).json({ error: "Preveč poskusov" });
+        return;
+      }
+      const parsed = z.object({ token: z.string().max(200), lang: z.enum(["sl", "en", "hr"]).optional() }).safeParse(req.body);
+      if (!parsed.success || !demoTokenMatches(parsed.data.token)) {
+        res.status(404).json({ error: "Ni najdeno" });
+        return;
+      }
+      const user = await resetDemoCouple(parsed.data.lang ?? "sl");
       res.json(storage.omitPin(user));
     })
   );

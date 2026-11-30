@@ -11,6 +11,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "./db.js";
 import { sendAdventPoolAlert } from "./email.js";
+import { isDemoUser } from "./demoUser.js";
 import {
   adventCompletions,
   adventDays,
@@ -51,10 +52,23 @@ export function adventSeason(now: Date = adventNow()): { year: number; phase: Ad
 // separate year so their progress and reward live apart from the real one.
 export const ADVENT_TEST_YEAR = 1;
 
+// The demo couple (demo.ts) gets the whole calendar too, in a year of its
+// own: its reward code lives apart from both the real and the tester pool.
+export const ADVENT_DEMO_YEAR = 2;
+
 export function adventSeasonFor(user: User): { year: number; phase: AdventPhase; today: number } {
-  if (user.adventTester) return { year: ADVENT_TEST_YEAR, phase: "active", today: 24 };
+  if (isDemoUser(user)) return { year: ADVENT_DEMO_YEAR, phase: "active", today: 24 };
+  if (user.adventTester) return { year: ADVENT_TEST_YEAR, phase: "active", today: adventTesterToday() };
   if (!adventIsPublic()) return { ...adventSeason(), phase: "off", today: 0 };
   return adventSeason();
+}
+
+// How far into December testers are: ADVENT_TESTER_TODAY=5 opens doors 1–5
+// and shows "not yet" from 6 on (e.g. a creator previewing the calendar).
+// Unset, testers see the whole calendar.
+export function adventTesterToday(): number {
+  const n = Number(process.env.ADVENT_TESTER_TODAY);
+  return Number.isInteger(n) && n >= 1 && n <= 24 ? n : 24;
 }
 
 // Doors kept shut for testers so they can see the "not yet" message even
@@ -386,6 +400,9 @@ export async function ensureAdventReward(user: User): Promise<string | null> {
       )
     )
     .returning();
+  // The demo couple's pool holds just its own placeholder code: no admin
+  // alerts and no email for it.
+  if (isDemoUser(user)) return null;
   if (!assigned) {
     console.warn("[advent] reward due but no codes left in the pool for", year);
     // At most once a day: every app open of a waiting couple lands here.

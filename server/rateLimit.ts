@@ -62,6 +62,7 @@ const requestCodeEmailLimiter = makeStore();
 const emailFailureLimiter = makeStore();
 const trackVisitIpLimiter = makeStore();
 const nearbyIpLimiter = makeStore();
+const demoIpLimiter = makeStore();
 
 const FAILURE_WINDOW_MS = 30 * 60 * 1000;
 const FAILURE_MAX = 8;
@@ -89,6 +90,11 @@ export function checkRequestCodeIpLimit(ip: string) {
   // 10 code-request emails / 15 min per IP — each hit sends a real email, so
   // this is a bit tighter than the plain login-attempt limit above.
   return requestCodeIpLimiter.hit(`ip:${ip}`, 15 * 60 * 1000, 10);
+}
+
+export function checkDemoIpLimit(ip: string) {
+  // The demo link rebuilds the demo couple on every open: 20 / 15 min per IP.
+  return demoIpLimiter.hit(`ip:${ip}`, 15 * 60 * 1000, 20);
 }
 
 export function checkNearbyIpLimit(ip: string) {
