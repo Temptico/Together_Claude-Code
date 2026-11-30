@@ -93,8 +93,9 @@ export function checkRequestCodeIpLimit(ip: string) {
 }
 
 export function checkDemoIpLimit(ip: string) {
-  // The demo link rebuilds the demo couple on every open: 20 / 15 min per IP.
-  return demoIpLimiter.hit(`ip:${ip}`, 15 * 60 * 1000, 20);
+  // The demo link rebuilds the demo couple on every open. A recording tool
+  // may open it many times in a row: 100 / 15 min per IP.
+  return demoIpLimiter.hit(`ip:${ip}`, 15 * 60 * 1000, 100);
 }
 
 export function checkNearbyIpLimit(ip: string) {
