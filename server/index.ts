@@ -18,7 +18,9 @@ import {
   getAllUsers,
   getPlannedDatesDebug,
 } from "./storage.js";
-import { notifyAllWithNotifications, notifyAllLocalized } from "./push.js";
+import { notifyAllLocalized } from "./push.js";
+import { broadcastTargets, sendBroadcast } from "./broadcast.js";
+import { z } from "zod";
 import { sendWelcomeEmail, sendGamesAnnouncementEmail } from "./email.js";
 import { gamesAnnouncementNotification } from "./notificationText.js";
 import { startScheduler, stopScheduler } from "./scheduler.js";
@@ -116,20 +118,22 @@ async function main() {
   registerAdventAdmin(app, { ah, adminAuthorized, escapeHtml });
 
   app.post("/api/admin/broadcast", ah(async (req, res) => {
-    const { title, body } = req.body || {};
     if (!adminAuthorized(req)) {
       res.status(404).json({ error: "Not found" });
       return;
     }
-    if (typeof body !== "string" || !body.trim()) {
-      res.status(400).json({ error: "Manjka besedilo obvestila" });
+    const text = z.object({ title: z.string().max(80).optional(), body: z.string().max(300).optional() });
+    const parsed = z
+      .object({
+        texts: z.object({ sl: text, en: text.optional(), hr: text.optional() }),
+        audience: z.enum(["all", "advent-not-joined"]).default("all"),
+      })
+      .safeParse(req.body);
+    if (!parsed.success || !parsed.data.texts.sl.body?.trim()) {
+      res.status(400).json({ error: "Manjka slovensko besedilo obvestila" });
       return;
     }
-    const result = await notifyAllWithNotifications({
-      title: typeof title === "string" && title.trim() ? title.trim() : "Together",
-      body: body.trim(),
-      tag: "admin-broadcast",
-    });
+    const result = await sendBroadcast(parsed.data.texts, parsed.data.audience);
     res.json({ ok: true, recipients: result.recipients });
   }));
 
@@ -226,6 +230,9 @@ async function main() {
     }
     const key = "";
     const stats = await getAdminStats();
+    const [pushAll, pushAdvent] = await Promise.all([broadcastTargets("all"), broadcastTargets("advent-not-joined")]);
+    const pushByLang = (users: { language: string }[]) =>
+      ["sl", "hr", "en"].map((l) => `${l.toUpperCase()} ${users.filter((u) => u.language === l).length}`).join(" · ");
     const esc = escapeHtml;
     const rows = stats.recentUsers
       .map(
@@ -404,11 +411,22 @@ async function main() {
     <h2 class="section-title">Orodja</h2>
     <div class="tools">
       <div class="tool">
-        <h2>Pošlji obvestilo vsem</h2>
+        <h2>Pošlji push obvestilo</h2>
+        <p style="color:#7a6f68;font-size:0.85rem;margin:0 0 0.75rem;">Vsak prejme besedilo v jeziku svoje aplikacije. Prazen EN/HR dobi slovensko. Šteje samo, kdor ima na telefonu dovoljena obvestila.</p>
         <form id="broadcast-form" style="flex-direction: column; align-items: stretch;">
-          <input type="text" id="broadcast-title" placeholder="Naslov (privzeto: Together)" style="margin-bottom: 0.5rem;" />
-          <textarea id="broadcast-body" placeholder="Besedilo obvestila..." required rows="3" style="padding: 0.5rem 0.75rem; border: 1px solid #ddd; border-radius: 8px; font-size: 0.9rem; font-family: inherit; margin-bottom: 0.5rem; resize: vertical;"></textarea>
-          <button type="submit">Pošlji vsem (${stats.notificationsOptedIn})</button>
+          ${(["sl", "hr", "en"] as const)
+            .map(
+              (l) => `<label style="font-weight:700;font-size:0.85rem;margin:0.25rem 0;">${l.toUpperCase()}${l === "sl" ? " (obvezno)" : ""}</label>
+          <input type="text" id="broadcast-title-${l}" maxlength="80" placeholder="Naslov (privzeto: Together)" style="margin-bottom: 0.4rem;" />
+          <textarea id="broadcast-body-${l}" maxlength="300" placeholder="Besedilo obvestila…" ${l === "sl" ? "required" : ""} rows="2" style="padding: 0.5rem 0.75rem; border: 1px solid #ddd; border-radius: 8px; font-size: 0.9rem; font-family: inherit; margin-bottom: 0.6rem; resize: vertical;"></textarea>`
+            )
+            .join("\n")}
+          <label style="font-weight:700;font-size:0.85rem;margin:0.25rem 0;">Komu</label>
+          <select id="broadcast-audience" style="padding:0.5rem;border:1px solid #ddd;border-radius:8px;margin-bottom:0.6rem;">
+            <option value="all" data-count="${pushAll.length}">Vsem z obvestili (${pushAll.length}: ${pushByLang(pushAll)})</option>
+            <option value="advent-not-joined" data-count="${pushAdvent.length}">Samo še neprijavljenim na advent (${pushAdvent.length}: ${pushByLang(pushAdvent)})</option>
+          </select>
+          <button type="submit">Pošlji</button>
         </form>
         <p id="broadcast-result"></p>
       </div>
@@ -448,9 +466,18 @@ async function main() {
   <script>
     document.getElementById('broadcast-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const title = document.getElementById('broadcast-title').value;
-      const body = document.getElementById('broadcast-body').value;
-      if (!confirm('Poslati obvestilo vsem uporabnikom z omogočenimi obvestili?\\n\\n"' + (title || 'Together') + '"\\n' + body)) return;
+      const texts = {};
+      for (const l of ['sl', 'hr', 'en']) {
+        texts[l] = { title: document.getElementById('broadcast-title-' + l).value, body: document.getElementById('broadcast-body-' + l).value };
+      }
+      const sel = document.getElementById('broadcast-audience');
+      const audience = sel.value;
+      const count = sel.options[sel.selectedIndex].dataset.count;
+      const preview = ['sl', 'hr', 'en'].map((l) => {
+        const t = texts[l].body.trim() ? texts[l] : texts.sl;
+        return l.toUpperCase() + ': "' + (t.title.trim() || 'Together') + '" ' + t.body.trim();
+      }).join('\\n');
+      if (!confirm('Poslati obvestilo ' + count + ' prejemnikom?\\n\\n' + preview)) return;
       const btn = e.target.querySelector('button');
       const result = document.getElementById('broadcast-result');
       btn.disabled = true;
@@ -460,11 +487,11 @@ async function main() {
         const res = await fetch('/api/admin/broadcast', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ key: ${JSON.stringify(key)}, title, body }),
+          body: JSON.stringify({ key: ${JSON.stringify(key)}, texts, audience }),
         });
         const data = await res.json();
         if (res.ok) {
-          result.textContent = 'Poslano ' + data.recipients + ' uporabnikom.';
+          result.textContent = 'Poslano ' + data.recipients + ' prejemnikom.';
           result.className = 'ok';
           e.target.reset();
         } else {
