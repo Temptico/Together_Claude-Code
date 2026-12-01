@@ -103,7 +103,7 @@ export default function Register() {
           <p className="text-xs text-slate-500">{t("auth.noPasswordNote")}</p>
         </div>
 
-        <ConsentCheckbox checked={marketingConsent} onChange={setMarketingConsent} className="text-slate-500" />
+        <ConsentCheckbox checked={marketingConsent} onChange={setMarketingConsent} className="text-slate-500 [color-scheme:light]" />
 
         {serverError && <p className="text-sm font-semibold text-destructive">{serverError}</p>}
 
