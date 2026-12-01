@@ -35,8 +35,6 @@ export function LoveJarCard({ userId, partnerName }: { userId: string; partnerNa
   const [writing, setWriting] = useState(false);
   const [history, setHistory] = useState(false);
   const [justDrawn, setJustDrawn] = useState(false);
-  // Bumped when you add a note, so it visibly drops into the partner's jar.
-  const [dropped, setDropped] = useState(0);
 
   const draw = useMutation({
     mutationFn: () => apiRequest<Jar>("POST", "/api/jar/draw", { userId }),
@@ -77,7 +75,12 @@ export function LoveJarCard({ userId, partnerName }: { userId: string; partnerNa
           </div>
         ) : (
           <div className="flex items-center gap-4">
-            <JarGlass count={jar.waiting} />
+            {/* The jar drawn at 70 % — big enough to see the slips inside. */}
+            <div className="h-[79px] w-[68px] shrink-0">
+              <div style={{ transform: "scale(0.7)", transformOrigin: "top left" }}>
+                <JarGlass count={jar.waiting} />
+              </div>
+            </div>
             <div className="flex flex-1 flex-col gap-2">
               {jar.waiting > 0 ? (
                 <Button
@@ -97,14 +100,6 @@ export function LoveJarCard({ userId, partnerName }: { userId: string; partnerNa
         )}
 
         <div className="flex items-center gap-3 border-t border-border pt-3">
-          <div className="flex shrink-0 flex-col items-center gap-0.5">
-            <div className="h-[70px] w-[60px]">
-              <div style={{ transform: "scale(0.62)", transformOrigin: "top left" }}>
-                <JarGlass count={jar.mineWaiting} drop={dropped} />
-              </div>
-            </div>
-            <span className="max-w-[72px] truncate text-[10px] font-bold text-muted-foreground">{partnerName}</span>
-          </div>
           <p className="flex-1 text-xs text-muted-foreground">
             {jar.mineWaiting > 0
               ? t("jar.mineWaiting").replace("{name}", partnerName).replace("{n}", String(jar.mineWaiting))
@@ -121,27 +116,29 @@ export function LoveJarCard({ userId, partnerName }: { userId: string; partnerNa
         onClose={() => setWriting(false)}
         onAdded={() => {
           setWriting(false);
-          setTimeout(() => setDropped((n) => n + 1), 250);
-        }} userId={userId} partnerName={partnerName} jar={jar} />
+          heartPing();
+        }}
+        userId={userId}
+        partnerName={partnerName}
+        jar={jar}
+      />
       <HistoryDialog open={history} onClose={() => setHistory(false)} jar={jar} partnerName={partnerName} />
     </Card>
   );
 }
 
 // A glass jar with one paper slip per note still inside (up to 14 shown).
-// When `drop` changes, the newest slip falls in from above.
-function JarGlass({ count, drop = 0 }: { count: number; drop?: number }) {
+function JarGlass({ count }: { count: number }) {
   const slips = Math.min(count, 14);
   return (
     <div className="love-jar relative h-28 w-24 shrink-0" aria-hidden>
       <div className="love-jar-lid" />
       <div className="love-jar-glass">
         {Array.from({ length: slips }, (_, i) => {
-          const newest = drop > 0 && i === slips - 1;
           return (
             <span
-              key={newest ? `drop-${drop}` : i}
-              className={cn("love-jar-slip", newest && "love-jar-slip-drop")}
+              key={i}
+              className="love-jar-slip"
               style={{
                 background: SLIP_COLORS[i % SLIP_COLORS.length],
                 left: `${8 + ((i * 37) % 60)}%`,
