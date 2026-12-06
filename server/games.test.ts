@@ -41,6 +41,34 @@ describe("game rounds", () => {
     expect(fresh?.round.id).not.toBe(round.id);
   });
 
+  it("deals 15 fresh prompts per round, then tops up from played ones", async () => {
+    const { a, b } = await createTestCouple();
+    const total = (await storage.getGamePrompts("never-have-i-ever")).length;
+    expect(total).toBe(30);
+
+    const first = (await storage.getOrCreateGameRound(a, "never-have-i-ever"))!.round;
+    const firstIds: number[] = JSON.parse(first.promptIds);
+    await finishRound(first.id, firstIds, a, b, () => "A");
+    const second = (await storage.getOrCreateGameRound(a, "never-have-i-ever", true))!.round;
+    const secondIds: number[] = JSON.parse(second.promptIds);
+    await finishRound(second.id, secondIds, a, b, () => "A");
+
+    expect(firstIds).toHaveLength(15);
+    expect(secondIds).toHaveLength(15);
+    // The second round is the other 15, so both rounds together cover the library.
+    expect(new Set([...firstIds, ...secondIds]).size).toBe(30);
+
+    // Library used up: the third round repeats, still 15 distinct prompts.
+    const third = (await storage.getOrCreateGameRound(a, "never-have-i-ever", true))!.round;
+    expect(new Set(JSON.parse(third.promptIds)).size).toBe(15);
+  });
+
+  it("has a 30-prompt Finish the Sentence game in every language", async () => {
+    const prompts = await storage.getGamePrompts("finish-the-sentence");
+    expect(prompts).toHaveLength(30);
+    for (const p of prompts) expect(p.textEn && p.textHr).toBeTruthy();
+  });
+
   it("'play again' on an unfinished deck resumes it instead of starting another", async () => {
     const { a } = await createTestCouple();
     const first = await storage.getOrCreateGameRound(a, "would-you-rather");

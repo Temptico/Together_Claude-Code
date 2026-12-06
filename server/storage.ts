@@ -1480,8 +1480,12 @@ async function roundIsComplete(round: typeof gameRounds.$inferSelect, coupleIds:
 // always resumed. A finished one is returned as-is too (so the "you've both
 // finished — see your results" notification opens the results, not a fresh
 // deck) unless startNew is set — the recap's "Play again" button. A new
-// deck excludes prompts used in this couple's past rounds of the game,
-// falling back to allowing repeats once the library is exhausted.
+// deck holds at most GAME_ROUND_SIZE prompts: ones from this couple's past
+// rounds of the game are left out, and only used to top the deck up once
+// fewer fresh ones remain — so a bigger library means more fresh rounds,
+// not longer ones.
+const GAME_ROUND_SIZE = 15;
+
 export async function getOrCreateGameRound(user: User, gameSlug: GameSlug, startNew = false) {
   const coupleKey = coupleKeyFor(user);
   const coupleIds = user.partnerId ? [user.id, user.partnerId] : [user.id];
@@ -1500,9 +1504,9 @@ export async function getOrCreateGameRound(user: User, gameSlug: GameSlug, start
   const allPrompts = await getGamePrompts(gameSlug);
   if (allPrompts.length === 0) return undefined;
   const usedIds = new Set(existingRounds.flatMap((r: typeof gameRounds.$inferSelect) => JSON.parse(r.promptIds) as number[]));
-  const unused = allPrompts.filter((p) => !usedIds.has(p.id));
-  const pool = unused.length > 0 ? unused : allPrompts;
-  const promptIds = shuffle(pool).map((p) => p.id);
+  const fresh = shuffle(allPrompts.filter((p) => !usedIds.has(p.id))).slice(0, GAME_ROUND_SIZE);
+  const topUp = shuffle(allPrompts.filter((p) => usedIds.has(p.id))).slice(0, GAME_ROUND_SIZE - fresh.length);
+  const promptIds = [...fresh, ...topUp].map((p) => p.id);
 
   const [round] = await db
     .insert(gameRounds)

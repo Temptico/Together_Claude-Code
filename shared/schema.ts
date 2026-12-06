@@ -386,8 +386,8 @@ export const insertPushSubscriptionSchema = z.object({
 });
 
 // ---------- Games ----------
-// The catalog itself (5 fixed games) is plain code, not a DB table — there's
-// no admin need to add a 6th game without a deploy, and the English names
+// The catalog itself (6 fixed games) is plain code, not a DB table — there's
+// no admin need to add another game without a deploy, and the English names
 // are deliberately fixed regardless of app language ("Never Have I Ever" is
 // how people know the game, in any language).
 export const GAME_SLUGS = [
@@ -396,6 +396,7 @@ export const GAME_SLUGS = [
   "this-or-that",
   "would-you-rather",
   "know-your-partner",
+  "finish-the-sentence",
 ] as const;
 export type GameSlug = (typeof GAME_SLUGS)[number];
 
@@ -416,6 +417,7 @@ export const GAMES: Record<
   "this-or-that": { name: "This or That", emoji: "⚖️", format: "choice", gradient: "from-sky-500 to-blue-600" },
   "would-you-rather": { name: "Would You Rather", emoji: "🤔", format: "choice", gradient: "from-amber-500 to-orange-600" },
   "know-your-partner": { name: "Know Your Partner", emoji: "💞", format: "text", gradient: "from-pink-500 to-rose-600" },
+  "finish-the-sentence": { name: "Finish the Sentence", emoji: "✍️", format: "text", gradient: "from-emerald-500 to-teal-600" },
 };
 
 // Prompt library — like questions/challenges, authored in Slovenian with
