@@ -63,9 +63,9 @@ describe("game rounds", () => {
     expect(new Set(JSON.parse(third.promptIds)).size).toBe(15);
   });
 
-  it("has a 30-prompt Finish the Sentence game in every language", async () => {
+  it("has a 35-prompt Finish the Sentence game in every language", async () => {
     const prompts = await storage.getGamePrompts("finish-the-sentence");
-    expect(prompts).toHaveLength(30);
+    expect(prompts).toHaveLength(35);
     for (const p of prompts) expect(p.textEn && p.textHr).toBeTruthy();
   });
 

@@ -606,6 +606,11 @@ const GAME_PROMPTS: Array<{
   { key: "g-finish-the-sentence-28", gameSlug: "finish-the-sentence", text: "Nekaj, česar od tebe nisem pričakoval/a, pa me je prijetno presenetilo, je …", textEn: "Something about you I didn't expect, but that pleasantly surprised me, is …", textHr: "Nešto što nisam očekivao/la od tebe, a ugodno me iznenadilo, je …" },
   { key: "g-finish-the-sentence-29", gameSlug: "finish-the-sentence", text: "Najbolj se nasmejem, ko ti …", textEn: "I laugh the most when you …", textHr: "Najviše se smijem kad ti …" },
   { key: "g-finish-the-sentence-30", gameSlug: "finish-the-sentence", text: "Ta mesec bi te rad/a razveselil/a tako, da …", textEn: "This month, I'd like to make you happy by …", textHr: "Ovaj mjesec bih te želio/la razveseliti tako da …" },
+  { key: "g-finish-the-sentence-31", gameSlug: "finish-the-sentence", text: "Če bi ti lahko prepovedal/a eno besedo, bi bila to …", textEn: "If I could ban one word from your vocabulary, it would be …", textHr: "Kad bih ti mogao/la zabraniti jednu riječ, to bi bila …" },
+  { key: "g-finish-the-sentence-32", gameSlug: "finish-the-sentence", text: "Najbolj »tvoja« stvar, ki sem te jo kdaj videl/a početi, je …", textEn: "The most \"you\" thing I've ever seen you do is …", textHr: "Najviše »tvoja« stvar koju sam te ikad vidio/la raditi je …" },
+  { key: "g-finish-the-sentence-33", gameSlug: "finish-the-sentence", text: "Največjo dramo zaradi malenkosti si naredil/a, ko …", textEn: "The biggest drama you ever made over something small was when …", textHr: "Najveću dramu oko sitnice napravio/la si kad …" },
+  { key: "g-finish-the-sentence-34", gameSlug: "finish-the-sentence", text: "Če bi bila tvoja osebnost meme, bi bil to …", textEn: "If your personality were a meme, it would be …", textHr: "Da je tvoja osobnost meme, bio bi to …" },
+  { key: "g-finish-the-sentence-35", gameSlug: "finish-the-sentence", text: "Tvoja opozorilna nalepka bi se glasila: …", textEn: "Your warning label would say: …", textHr: "Tvoja naljepnica upozorenja glasila bi: …" },
 ];
 
 // Seeding runs on every boot and converges any database to this file:
