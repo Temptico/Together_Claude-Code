@@ -271,13 +271,15 @@ const GAMES_ANNOUNCEMENT_COPY: Record<
   sl: {
     greeting: "Pozdravljeni",
     intro:
-      "Dodali smo novo sekcijo iger — kratke, zabavne igre, ki jih igrata vsak na svojem telefonu, nato pa primerjata odgovore. Na voljo je pet iger:",
+      "Dodali smo novo sekcijo iger — kratke, zabavne igre, ki jih igrata vsak na svojem telefonu, nato pa primerjata odgovore. Na voljo je sedem iger:",
     bullets: [
       "🙊 <strong>Never Have I Ever</strong> — priznajta, česa (ne)sta počela.",
       "🔥 <strong>Never Have I Ever (Spicy)</strong> — bolj drzna različica, samo za 18+.",
       "⚖️ <strong>This or That</strong> — izbirata med dvema možnostma in odkrijeta, kako podobna sta si.",
       "🤔 <strong>Would You Rather</strong> — zabavne dileme o vajinem odnosu.",
       "💞 <strong>Know Your Partner</strong> — preverita, kako dobro poznata drug drugega.",
+      "✍️ <strong>Finish the Sentence</strong> — dokončajta stavke o vaju in primerjajta odgovore.",
+      "😜 <strong>Brutally Honest</strong> — šaljiva, iskrena vprašanja drug o drugem.",
     ],
     cta: "Odpri Together",
     tip: "Najdeta jih na domači strani, tik pod dnevnim izzivom.",
@@ -286,13 +288,15 @@ const GAMES_ANNOUNCEMENT_COPY: Record<
   en: {
     greeting: "Hi",
     intro:
-      "We've added a new Games section — short, fun games you each play on your own phone, then compare your answers. Five games are available:",
+      "We've added a new Games section — short, fun games you each play on your own phone, then compare your answers. Seven games are available:",
     bullets: [
       "🙊 <strong>Never Have I Ever</strong> — confess what you have (or haven't) done.",
       "🔥 <strong>Never Have I Ever (Spicy)</strong> — a bolder edition, for 18+ only.",
       "⚖️ <strong>This or That</strong> — pick between two options and see how alike you are.",
       "🤔 <strong>Would You Rather</strong> — fun dilemmas about your relationship.",
       "💞 <strong>Know Your Partner</strong> — test how well you really know each other.",
+      "✍️ <strong>Finish the Sentence</strong> — complete sentences about the two of you and compare.",
+      "😜 <strong>Brutally Honest</strong> — playful, honest questions about each other.",
     ],
     cta: "Open Together",
     tip: "You'll find them on the home screen, right below the Daily Challenge.",
@@ -301,13 +305,15 @@ const GAMES_ANNOUNCEMENT_COPY: Record<
   hr: {
     greeting: "Pozdrav",
     intro:
-      "Dodali smo novu sekciju igara — kratke, zabavne igre koje igrate svako na svom telefonu, a zatim usporedite odgovore. Dostupno je pet igara:",
+      "Dodali smo novu sekciju igara — kratke, zabavne igre koje igrate svako na svom telefonu, a zatim usporedite odgovore. Dostupno je sedam igara:",
     bullets: [
       "🙊 <strong>Never Have I Ever</strong> — priznajte što (ni)ste radili.",
       "🔥 <strong>Never Have I Ever (Spicy)</strong> — smjelija verzija, samo za 18+.",
       "⚖️ <strong>This or That</strong> — birajte između dvije opcije i otkrijte koliko ste slični.",
       "🤔 <strong>Would You Rather</strong> — zabavne dileme o vašoj vezi.",
       "💞 <strong>Know Your Partner</strong> — provjerite koliko dobro poznajete jedno drugo.",
+      "✍️ <strong>Finish the Sentence</strong> — dovršite rečenice o vama i usporedite odgovore.",
+      "😜 <strong>Brutally Honest</strong> — šaljiva, iskrena pitanja jedno o drugome.",
     ],
     cta: "Otvori Together",
     tip: "Pronaći ćete ih na početnom zaslonu, odmah ispod dnevnog izazova.",
