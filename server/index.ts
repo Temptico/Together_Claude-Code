@@ -18,11 +18,9 @@ import {
   getAllUsers,
   getPlannedDatesDebug,
 } from "./storage.js";
-import { notifyAllLocalized } from "./push.js";
 import { broadcastTargets, sendBroadcast } from "./broadcast.js";
 import { z } from "zod";
 import { sendWelcomeEmail, sendGamesAnnouncementEmail } from "./email.js";
-import { gamesAnnouncementNotification } from "./notificationText.js";
 import { startScheduler, stopScheduler } from "./scheduler.js";
 import { trustProxy } from "./trustedProxies.js";
 import { registerAdventAdmin } from "./adventAdmin.js";
@@ -148,19 +146,6 @@ async function main() {
     // (not a plain Promise.all) to stay under Resend's 10 req/s cap.
     await sendInBatches(allUsers, 8, 1100, (u) => sendWelcomeEmail(u.email, u.name, u.language));
     res.json({ ok: true, recipients: allUsers.length });
-  }));
-
-  app.post("/api/admin/broadcast-games-notification", ah(async (req, res) => {
-    if (!adminAuthorized(req)) {
-      res.status(404).json({ error: "Not found" });
-      return;
-    }
-    const result = await notifyAllLocalized((lang) => ({
-      title: "Together",
-      body: gamesAnnouncementNotification(lang),
-      tag: "games-announcement",
-    }));
-    res.json({ ok: true, recipients: result.recipients });
   }));
 
   app.post("/api/admin/send-games-announcement-emails", ah(async (req, res) => {
@@ -437,12 +422,6 @@ async function main() {
         <p id="welcome-email-result"></p>
       </div>
       <div class="tool">
-        <h2>Pošlji obvestilo o igrah</h2>
-        <p style="margin:0 0 0.75rem;font-size:0.85rem;color:#7a6f68;">Kratko push obvestilo o novi sekciji iger, vsakemu v njegovem jeziku (SL/EN/HR).</p>
-        <button id="send-games-notification" type="button">Pošlji vsem (${stats.notificationsOptedIn})</button>
-        <p id="games-notification-result"></p>
-      </div>
-      <div class="tool">
         <h2>Pošlji email o igrah</h2>
         <p style="margin:0 0 0.75rem;font-size:0.85rem;color:#7a6f68;">Email s predstavitvijo vseh 5 novih iger, vsakemu v njegovem jeziku (SL/EN/HR).</p>
         <button id="send-games-emails" type="button">Pošlji vsem (${stats.totalUsers})</button>
@@ -514,34 +493,6 @@ async function main() {
       result.className = '';
       try {
         const res = await fetch('/api/admin/send-welcome-emails', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ key: ${JSON.stringify(key)} }),
-        });
-        const data = await res.json();
-        if (res.ok) {
-          result.textContent = 'Poslano ' + data.recipients + ' uporabnikom.';
-          result.className = 'ok';
-        } else {
-          result.textContent = data.error || 'Napaka';
-          result.className = 'err';
-        }
-      } catch {
-        result.textContent = 'Napaka pri povezavi';
-        result.className = 'err';
-      } finally {
-        btn.disabled = false;
-      }
-    });
-    document.getElementById('send-games-notification').addEventListener('click', async (e) => {
-      if (!confirm('Poslati push obvestilo o igrah VSEM uporabnikom z omogočenimi obvestili (${stats.notificationsOptedIn})? Vsak ga dobi v svojem jeziku.')) return;
-      const btn = e.target;
-      const result = document.getElementById('games-notification-result');
-      btn.disabled = true;
-      result.textContent = '';
-      result.className = '';
-      try {
-        const res = await fetch('/api/admin/broadcast-games-notification', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ key: ${JSON.stringify(key)} }),
