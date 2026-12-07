@@ -69,6 +69,12 @@ describe("game rounds", () => {
     for (const p of prompts) expect(p.textEn && p.textHr).toBeTruthy();
   });
 
+  it("has a 20-prompt Brutally Honest game in every language", async () => {
+    const prompts = await storage.getGamePrompts("brutally-honest");
+    expect(prompts).toHaveLength(20);
+    for (const p of prompts) expect(p.textEn && p.textHr).toBeTruthy();
+  });
+
   it("'play again' on an unfinished deck resumes it instead of starting another", async () => {
     const { a } = await createTestCouple();
     const first = await storage.getOrCreateGameRound(a, "would-you-rather");
