@@ -40,3 +40,17 @@ export async function subscribeToPush(userId: string): Promise<boolean> {
   await apiRequest("POST", "/api/push/subscribe", { userId, subscription: subscription.toJSON() });
   return true;
 }
+
+// Re-registers this device without asking anything, for users who already
+// allowed notifications. The server drops a subscription the push service
+// reports as gone (404/410), and nothing used to re-create it — the phone
+// still had permission but never got another notification.
+export async function syncPushSubscription(userId: string): Promise<void> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+  if (Notification.permission !== "granted") return;
+  try {
+    await subscribeToPush(userId);
+  } catch {
+    /* offline or push service hiccup — next app open tries again */
+  }
+}
