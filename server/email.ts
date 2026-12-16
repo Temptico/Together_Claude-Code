@@ -143,28 +143,43 @@ const CONNECT_REMINDER_SUBJECTS: Record<Lang, string> = {
 
 const CONNECT_REMINDER_COPY: Record<
   Lang,
-  { greeting: string; intro: string; codeLabel: string; cta: string; tip: string; signoff: string }
+  CodeEmailCopy & { invite: InviteCopy }
 > = {
   sl: {
     greeting: "Pozdravljeni",
-    intro: "Opazili smo, da se še nista povezala s partnerjem. To vama vzame samo trenutek — delita si to kodo:",
-    codeLabel: "Vajina koda za povezavo",
+    intro: "Opazili smo, da se še nista povezala s partnerjem. Najhitreje gre s povabilom — pošlji ga partnerju, in ko ga odpre, sta povezana.",
+    invite: {
+      cta: "Pošlji povabilo po WhatsAppu",
+      linkLabel: "Ali kopiraj povezavo in jo pošlji kakor koli:",
+      message: "{name} te vabi na Together 💕 Poveživa se: {url}",
+    },
+    codeLabel: "Ali pa naj partner v aplikaciji vnese kodo",
     cta: "Odpri Together",
     tip: "Partner v aplikaciji odpre zavihek za povezavo in vnese to kodo — takoj bosta povezana in bosta lahko začela deliti razpoloženja, vprašanja in zmenke.",
     signoff: "Lep pozdrav,<br>ekipa Temptico",
   },
   en: {
     greeting: "Hi",
-    intro: "We noticed you haven't connected with your partner yet. It only takes a moment — share this code with them:",
-    codeLabel: "Your connect code",
+    intro: "We noticed you haven't connected with your partner yet. The quickest way is an invite — send it to your partner, and once they open it, you're connected.",
+    invite: {
+      cta: "Send the invite on WhatsApp",
+      linkLabel: "Or copy the link and send it any way you like:",
+      message: "{name} invites you to Together 💕 Let's connect: {url}",
+    },
+    codeLabel: "Or your partner can enter this code in the app",
     cta: "Open Together",
     tip: "Your partner opens the connect tab in the app and enters this code — you'll be linked right away and can start sharing moods, questions, and dates.",
     signoff: "Best,<br>the Temptico team",
   },
   hr: {
     greeting: "Pozdrav",
-    intro: "Primijetili smo da se još niste povezali s partnerom. To traje samo trenutak — podijelite ovaj kod s njim:",
-    codeLabel: "Vaš kod za povezivanje",
+    intro: "Primijetili smo da se još niste povezali s partnerom. Najbrže ide s pozivnicom — pošalji je partneru, i kad je otvori, povezani ste.",
+    invite: {
+      cta: "Pošalji pozivnicu na WhatsApp",
+      linkLabel: "Ili kopiraj poveznicu i pošalji je kako god želiš:",
+      message: "{name} te poziva na Together 💕 Povežimo se: {url}",
+    },
+    codeLabel: "Ili neka partner u aplikaciji upiše kod",
     cta: "Otvori Together",
     tip: "Partner u aplikaciji otvori karticu za povezivanje i unese ovaj kod — odmah ćete biti povezani i moći ćete dijeliti raspoloženja, pitanja i spojeve.",
     signoff: "Lijep pozdrav,<br>tim Temptico",
@@ -172,10 +187,26 @@ const CONNECT_REMINDER_COPY: Record<
 };
 
 type CodeEmailCopy = { greeting: string; intro: string; codeLabel: string; cta: string; tip: string; signoff: string };
+type InviteCopy = { cta: string; linkLabel: string; message: string };
+
+// The connect reminder leads with the partner invite link (one tap to send it
+// on WhatsApp, or copy it); the code below stays as the fallback.
+function inviteBlockHtml(name: string, code: string, copy: InviteCopy): string {
+  const url = `${APP_URL}/invite/${encodeURIComponent(code)}`;
+  const message = copy.message.replace("{name}", name).replace("{url}", url);
+  const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;">
+            <tr><td style="border-radius:999px;background:#25d366;">
+              <a href="${escapeHtml(waUrl)}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:800;color:#ffffff;text-decoration:none;">${copy.cta}</a>
+            </td></tr>
+          </table>
+          <p style="margin:0 0 6px;font-size:13px;color:#7a6f68;">${copy.linkLabel}</p>
+          <p style="margin:0 0 24px;padding:12px 14px;background:#f8f5f2;border-radius:12px;font-size:14px;font-weight:700;word-break:break-all;"><a href="${escapeHtml(url)}" style="color:#ff6b6b;text-decoration:none;">${escapeHtml(url)}</a></p>`;
+}
 
 // Shared by both emails that show the recipient a prominent code (connect
 // reminder and login code) — same card, different copy/emoji/code.
-function codeEmailHtml(name: string, code: string, copy: CodeEmailCopy, emoji: string): string {
+function codeEmailHtml(name: string, code: string, copy: CodeEmailCopy, emoji: string, invite?: InviteCopy): string {
   const safeName = escapeHtml(name);
   const safeCode = escapeHtml(code);
   return `<!doctype html>
@@ -190,6 +221,7 @@ function codeEmailHtml(name: string, code: string, copy: CodeEmailCopy, emoji: s
         <tr><td style="padding:32px;">
           <p style="margin:0 0 16px;font-size:18px;font-weight:800;color:#2a2320;">${copy.greeting}, ${safeName}! 👋</p>
           <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#4a3f3a;">${copy.intro}</p>
+          ${invite ? inviteBlockHtml(name, code, invite) : ""}
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;">
             <tr><td style="padding:20px;background:#f8f5f2;border-radius:16px;text-align:center;">
               <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#a1948c;margin-bottom:8px;">${copy.codeLabel}</div>
@@ -215,7 +247,8 @@ function codeEmailHtml(name: string, code: string, copy: CodeEmailCopy, emoji: s
 
 export async function sendConnectReminderEmail(to: string, name: string, connectCode: string, language: string) {
   const lang = normLang(language);
-  const html = codeEmailHtml(name, connectCode, CONNECT_REMINDER_COPY[lang], "💌");
+  const copy = CONNECT_REMINDER_COPY[lang];
+  const html = codeEmailHtml(name, connectCode, copy, "💌", copy.invite);
   await sendEmail(to, CONNECT_REMINDER_SUBJECTS[lang], html, "connect-reminder");
 }
 

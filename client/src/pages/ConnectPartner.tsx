@@ -11,6 +11,7 @@ import { useTranslation } from "@/i18n/i18n";
 import { useAuth } from "@/lib/auth";
 import { apiRequest, errorText } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { inviteUrlFor, shareInvite } from "@/lib/shareInvite";
 
 // html5-qrcode is the single biggest dependency in this page's bundle, but
 // most visits never touch the scan-QR tab (entering the code by hand is the
@@ -37,7 +38,7 @@ export default function ConnectPartner() {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const inviteUrl = `${window.location.origin}/invite/${user!.connectCode}`;
+  const inviteUrl = inviteUrlFor(user!.connectCode);
 
   useEffect(() => {
     const pending = sessionStorage.getItem("together:pendingInviteCode");
@@ -53,18 +54,12 @@ export default function ConnectPartner() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const shareInvite = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "Together", text: t("partner.inviteDesc"), url: inviteUrl });
-      } catch {
-        /* user cancelled */
-      }
-    } else {
-      await navigator.clipboard.writeText(inviteUrl);
-      toast({ title: t("partner.copied") });
-    }
-  };
+  const share = () =>
+    shareInvite({
+      connectCode: user!.connectCode,
+      text: `${user!.name} ${t("partner.inviteTitle")} 💕 ${t("partner.inviteDesc")}`,
+      onCopied: () => toast({ title: t("partner.copied") }),
+    });
 
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -120,7 +115,7 @@ export default function ConnectPartner() {
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               {copied ? t("partner.copied") : t("partner.copyCode")}
             </Button>
-            <Button variant="secondary" className="flex-1" onClick={shareInvite}>
+            <Button variant="secondary" className="flex-1" onClick={share}>
               <Share2 className="h-4 w-4" />
               {t("partner.shareInvite")}
             </Button>

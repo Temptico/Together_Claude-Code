@@ -123,6 +123,7 @@ export const translations = {
     home: {
       connected: "Povezana sta",
       notConnected: "Še nista povezana",
+      connectBannerDesc: "Pošlji partnerju povabilo – ko ga odpre, sta povezana.",
       partnerMoodTitle: "Razpoloženje partnerja danes",
       partnerMoodTitleFor: "{name} · razpoloženje danes",
       noMoodYet: "Partner danes še ni delil razpoloženja",
@@ -749,6 +750,7 @@ export const translations = {
     home: {
       connected: "Connected",
       notConnected: "Not connected yet",
+      connectBannerDesc: "Send your partner an invite – once they open it, you're connected.",
       partnerMoodTitle: "Partner's mood today",
       partnerMoodTitleFor: "{name}'s mood today",
       noMoodYet: "Partner hasn't shared their mood yet",
@@ -1375,6 +1377,7 @@ export const translations = {
     home: {
       connected: "Povezani ste",
       notConnected: "Još niste povezani",
+      connectBannerDesc: "Pošalji partneru pozivnicu – kad je otvori, povezani ste.",
       partnerMoodTitle: "Raspoloženje partnera danas",
       partnerMoodTitleFor: "{name} · raspoloženje danas",
       noMoodYet: "Partner još nije podijelio raspoloženje",

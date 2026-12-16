@@ -28,6 +28,7 @@ import {
   gamePrompts,
   gameRounds,
   gameRoundAnswers,
+  adventCompletions,
   GAME_SLUGS,
   GAMES,
   type User,
@@ -37,6 +38,7 @@ import {
 import { customAlphabet } from "nanoid";
 import { haversineKm, boundingBox } from "./geo.js";
 import { isDemoUser } from "./demoUser.js";
+import { retentionStats, addActivity } from "./retention.js";
 import bcrypt from "bcryptjs";
 import { randomInt } from "crypto";
 
@@ -1755,13 +1757,25 @@ export async function getAdminStats() {
     db.select().from(pushSubscriptions),
   ]);
 
-  const [allMilestones, allTempticoClicks, allLandingVisits, allGameRounds, streaks] = await Promise.all([
+  const [allMilestones, allTempticoClicks, allLandingVisits, allGameRounds, streaks, gameAnswerDays, adventDays, tapDays] = await Promise.all([
     db.select().from(milestoneEvents),
     db.select().from(tempticoClicks),
     db.select().from(landingVisits),
     db.select().from(gameRounds),
     Promise.all(allUsers.map((u: User) => calculateStreak(u.id))),
+    db.select({ userId: gameRoundAnswers.userId, at: gameRoundAnswers.createdAt }).from(gameRoundAnswers),
+    db.select({ userId: adventCompletions.userId, at: adventCompletions.completedAt }).from(adventCompletions),
+    db.select({ userId: loveTaps.fromUserId, at: loveTaps.createdAt }).from(loveTaps),
   ]);
+
+  // Every day each user did anything in the app — feeds "active today/this
+  // week" and the retention section.
+  const activity = new Map<string, Set<string>>();
+  for (const m of allMoods as { userId: string; date: string }[]) addActivity(activity, m.userId, m.date);
+  for (const a of allAnswers as { userId: string; date: string }[]) addActivity(activity, a.userId, a.date);
+  for (const c of allCompletions as { userId: string; completedAt: Date }[]) addActivity(activity, c.userId, c.completedAt);
+  for (const r of [...gameAnswerDays, ...adventDays, ...tapDays] as { userId: string; at: Date }[]) addActivity(activity, r.userId, r.at);
+  const retention = retentionStats(allUsers, activity);
 
   const gameRoundsBySlug: Record<string, number> = {};
   for (const r of allGameRounds as { gameSlug: string }[]) gameRoundsBySlug[r.gameSlug] = (gameRoundsBySlug[r.gameSlug] || 0) + 1;
@@ -1792,16 +1806,14 @@ export async function getAdminStats() {
   for (const u of allUsers as User[]) if (u.source) signupsBySource[u.source] = (signupsBySource[u.source] || 0) + 1;
 
   const activeTodaySet = new Set<string>();
-  for (const m of todayMoods) activeTodaySet.add(m.userId);
-  for (const a of todayAnswers) activeTodaySet.add(a.userId);
-  for (const c of todayCompletions) activeTodaySet.add(c.userId);
-
   const activeThisWeekSet = new Set<string>();
-  for (const m of weekMoods) activeThisWeekSet.add(m.userId);
-  for (const a of weekAnswers) activeThisWeekSet.add(a.userId);
-  for (const c of weekCompletions) activeThisWeekSet.add(c.userId);
+  const realUserIds = new Set(allUsers.map((u: User) => u.id));
+  for (const [userId, days] of activity) {
+    if (!realUserIds.has(userId)) continue;
+    if (days.has(today)) activeTodaySet.add(userId);
+    if ([...days].some((d) => d >= weekAgoStr)) activeThisWeekSet.add(userId);
+  }
 
-  const notificationsOptedIn = allUsers.filter((u: User) => u.notificationsEnabled).length;
   const usersWithPushSub = new Set(subs.map((s: { userId: string }) => s.userId)).size;
   const pwaInstalledCount = allUsers.filter((u: User) => u.pwaInstalledAt).length;
 
@@ -1819,8 +1831,8 @@ export async function getAdminStats() {
     newThisWeek,
     activeToday: activeTodaySet.size,
     activeThisWeek: activeThisWeekSet.size,
-    notificationsOptedIn,
     usersWithPushSub,
+    retention,
     pwaInstalledCount,
     languageCounts,
     streakDistribution,

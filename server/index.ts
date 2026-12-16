@@ -205,6 +205,15 @@ async function main() {
     }
     const key = "";
     const stats = await getAdminStats();
+    const ret = stats.retention;
+    const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)} %` : "–");
+    const cohortRows = ret.cohorts
+      .map((c) => {
+        const [y, m, d] = c.weekStart.split("-");
+        const after7 = c.returnedAfter7 === null ? "–" : `${c.returnedAfter7}/${c.eligibleAfter7}`;
+        return `<tr><td>${Number(d)}. ${Number(m)}. ${y}</td><td>${c.signups}</td><td>${c.paired}</td><td>${c.neverActive}</td><td>${c.cameBack}</td><td>${after7}</td></tr>`;
+      })
+      .join("");
     const [pushAll, pushAdvent] = await Promise.all([broadcastTargets("all"), broadcastTargets("advent-not-joined")]);
     const pushByLang = (users: { language: string }[]) =>
       ["sl", "hr", "en"].map((l) => `${l.toUpperCase()} ${users.filter((u) => u.language === l).length}`).join(" · ");
@@ -327,6 +336,21 @@ async function main() {
   </div>
 
   <div class="section">
+    <h2 class="section-title">Zadrževanje</h2>
+    <div class="cards">
+      <div class="card"><div class="value">${ret.paired}/${ret.total}</div><div class="label">Povezani s partnerjem (${pct(ret.paired, ret.total)})</div></div>
+      <div class="card"><div class="value">${ret.neverActive}/${ret.total}</div><div class="label">Niso naredili ničesar (${pct(ret.neverActive, ret.total)})</div></div>
+      <div class="card"><div class="value">${ret.returnedAfter7.paired}/${ret.returnedAfter7.pairedOf}</div><div class="label">V paru: aktivni tudi po 7 dneh (${pct(ret.returnedAfter7.paired, ret.returnedAfter7.pairedOf)})</div></div>
+      <div class="card"><div class="value">${ret.returnedAfter7.unpaired}/${ret.returnedAfter7.unpairedOf}</div><div class="label">Brez partnerja: aktivni tudi po 7 dneh (${pct(ret.returnedAfter7.unpaired, ret.returnedAfter7.unpairedOf)})</div></div>
+    </div>
+    <table style="margin-top:1rem">
+      <thead><tr><th>Teden registracije</th><th>Novih</th><th>Povezani</th><th>Nič naredili</th><th>Vrnili se kasneje</th><th>Aktivni po 7 dneh</th></tr></thead>
+      <tbody>${cohortRows || `<tr><td colspan="6">Ni podatkov</td></tr>`}</tbody>
+    </table>
+    <p style="font-size:0.8rem;color:#7a6f68;margin:0.5rem 0 0;">Aktiven = karkoli naredil v aplikaciji (razpoloženje, vprašanje, izziv, igra, adventna vrata, srček). »Vrnili se kasneje« = aktivni še kak dan po dnevu registracije. »Aktivni po 7 dneh« šteje samo tiste, ki so registrirani vsaj 7 dni.</p>
+  </div>
+
+  <div class="section">
     <h2 class="section-title">Angažiranost</h2>
     <div class="cards">
       <div class="card"><div class="value">${stats.activeToday}</div><div class="label">Aktivnih danes</div></div>
@@ -342,8 +366,7 @@ async function main() {
   <div class="section">
     <h2 class="section-title">Obvestila in jeziki</h2>
     <div class="cards">
-      <div class="card"><div class="value">${stats.notificationsOptedIn}/${stats.totalUsers}</div><div class="label">Obvestila omogočena</div></div>
-      <div class="card"><div class="value">${stats.usersWithPushSub}</div><div class="label">Naprave z obvestili</div></div>
+      <div class="card"><div class="value">${stats.usersWithPushSub}/${stats.totalUsers}</div><div class="label">Prejemajo push obvestila <span style="font-weight:400">(na telefonu dovolili)</span></div></div>
       <div class="card"><div class="value" style="font-size:1.15rem">${Object.entries(stats.languageCounts).map(([l, n]) => `${l.toUpperCase()}: ${n}`).join(" · ") || "–"}</div><div class="label">Po jeziku</div></div>
     </div>
   </div>

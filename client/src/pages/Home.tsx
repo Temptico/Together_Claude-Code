@@ -1,7 +1,7 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Heart, Flame, Settings, Trophy, MessageCircle, CalendarHeart, ChevronRight, Check, X, PartyPopper } from "lucide-react";
+import { Heart, Flame, Settings, Trophy, MessageCircle, CalendarHeart, ChevronRight, Check, X, PartyPopper, Share2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ import { useTranslation } from "@/i18n/i18n";
 import { useAuth } from "@/lib/auth";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { shareInvite } from "@/lib/shareInvite";
 import { bcp47 } from "@/lib/locale";
 import { categoryLabel } from "@/lib/dateIdeaFormat";
 import { cn } from "@/lib/utils";
@@ -335,20 +336,39 @@ function QuizCard({ data }: { data: HomeData }) {
   );
 }
 
+// Most people who sign up alone never come back, so the banner sends the
+// invite straight from Home (share sheet → WhatsApp etc.) instead of only
+// linking to the Connect page.
 function ConnectBanner() {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [, navigate] = useLocation();
+  if (!user) return null;
+  const share = () =>
+    shareInvite({
+      connectCode: user.connectCode,
+      text: `${user.name} ${t("partner.inviteTitle")} 💕 ${t("partner.inviteDesc")}`,
+      onCopied: () => toast({ title: t("partner.copied") }),
+      // the Connect page shows the link and QR code to send instead
+      onCopyFailed: () => navigate("/connect"),
+    });
   return (
-    <Link href="/connect">
-      <Card className="border-2 border-dashed border-primary/40 bg-primary/5">
-        <CardContent className="flex items-center justify-between py-4">
-          <div>
-            <p className="font-extrabold text-primary">{t("partner.connectTitle")}</p>
-            <p className="text-xs text-muted-foreground">{t("home.notConnected")}</p>
-          </div>
-          <ChevronRight className="h-5 w-5 text-primary" />
-        </CardContent>
-      </Card>
-    </Link>
+    <Card className="border-2 border-dashed border-primary/40 bg-primary/5">
+      <CardContent className="space-y-3 py-4">
+        <div>
+          <p className="font-extrabold text-primary">{t("partner.connectTitle")}</p>
+          <p className="text-xs text-muted-foreground">{t("home.connectBannerDesc")}</p>
+        </div>
+        <Button className="w-full" onClick={share}>
+          <Share2 className="mr-2 h-4 w-4" />
+          {t("partner.shareInvite")}
+        </Button>
+        <Link href="/connect" className="block text-center text-xs font-semibold text-primary underline">
+          {t("partner.enterCode")}
+        </Link>
+      </CardContent>
+    </Card>
   );
 }
 
