@@ -124,9 +124,11 @@ function Shell() {
         </Suspense>
       </div>
       <BottomNav />
-      <InstallReminderDialog />
+      {/* Install and advent nudges wait until the partner is connected, so a
+          new user's first screens lead with the partner invite instead. */}
+      {user?.partnerId && <InstallReminderDialog />}
       <ConnectionCelebration />
-      <AdventInviteDialog />
+      {user?.partnerId && <AdventInviteDialog />}
     </div>
   );
 }
